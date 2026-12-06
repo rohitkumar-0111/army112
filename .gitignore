@@ -1,0 +1,32 @@
+# Environments & Secrets
+.env
+**/.env
+**/.env.local
+!**/.env.example
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+
+# Python / FastAPI
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local SQLite DBs & Runtime Storage
+backend/*.db
+backend/*.sqlite
+backend/*.sqlite3
+backend/storage/
+sample_generated_pdfs/
+
+# Root duplicate scratch / raw media (active copies live in frontend/public & backend/manuals)
+/bg-*.png
+/orchestrator*.png
+/Gemini_Generated_Image_*.png
+/DPM_2025_*.pdf

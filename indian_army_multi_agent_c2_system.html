@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADN · Indian Army Multi-Agent C2 System</title>
+
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#06090B',
+            emeraldTac: '#34D399',
+            amberTac: '#F59E0B',
+            crimsonTac: '#EF4444',
+            sapphireTac: '#38BDF8',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-base: #06090B;
+      --hairline: rgba(255, 255, 255, 0.08);
+      --hover-wash: rgba(255, 255, 255, 0.035);
+      --emerald-tac: #34D399;
+      --amber-tac: #F59E0B;
+      --crimson-tac: #EF4444;
+      --sapphire-tac: #38BDF8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: #DCE7E0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Fixed Contrasting Atmospheric Gradient Blur Layer (ZERO dots, ZERO circles) */
+    .ambient-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient-wash {
+      position: absolute;
+      border-radius: 34% 66% 58% 42% / 42% 38% 62% 58%;
+      filter: blur(140px);
+      will-change: transform;
+    }
+
+    /* 1. Sapphire / Slate-Blue (Top-Right) */
+    .ambient-wash-1 {
+      top: -18%;
+      right: -8%;
+      width: 60vw;
+      height: 52vh;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.20) 0%, rgba(37, 99, 235, 0.16) 55%, transparent 100%);
+      animation: driftA 28s ease-in-out infinite alternate;
+    }
+
+    /* 2. Muted Violet-Indigo (Bottom-Left) */
+    .ambient-wash-2 {
+      bottom: -20%;
+      left: -10%;
+      width: 58vw;
+      height: 54vh;
+      background: linear-gradient(45deg, rgba(99, 102, 241, 0.18) 0%, rgba(79, 70, 229, 0.11) 60%, transparent 100%);
+      animation: driftB 34s ease-in-out infinite alternate;
+    }
+
+    /* 3. Subtle Warm Amber-Bronze (Lower-Right) */
+    .ambient-wash-3 {
+      bottom: 6%;
+      right: 4%;
+      width: 38vw;
+      height: 36vh;
+      background: linear-gradient(120deg, rgba(217, 119, 6, 0.10) 0%, rgba(245, 158, 11, 0.05) 60%, transparent 100%);
+      animation: driftC 31s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftA {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+      }
+
+      100% {
+        transform: translate3d(-4%, 5%, 0) rotate(6deg) scale(1.06);
+      }
+    }
+
+    @keyframes driftB {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+      }
+
+      100% {
+        transform: translate3d(5%, -4%, 0) rotate(-5deg) scale(1.05);
+      }
+    }
+
+    @keyframes driftC {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      100% {
+        transform: translate3d(-3%, -5%, 0) scale(1.08);
+      }
+    }
+
+    /* SVG feTurbulence Micro-Grain Overlay */
+    .micro-grain::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Translucent Chrome for Top Bar, Sidebar, and Docked Chat */
+    .chrome-surface {
+      background: rgba(6, 9, 11, 0.72);
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+    }
+
+    /* Hairline Dividers */
+    .hairline-b {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .hairline-t {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .hairline-r {
+      border-right: 1px solid var(--hairline);
+    }
+
+    .hairline-l {
+      border-left: 1px solid var(--hairline);
+    }
+
+    /* Interactive Hover Wash (Cardless) */
+    .row-wash {
+      border-radius: 12px;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .row-wash:hover {
+      background-color: var(--hover-wash);
+    }
+
+    /* Linear Scan Shimmer for Agent Routing */
+    @keyframes scan-linear {
+      0% {
+        background-position: -200% 0;
+      }
+
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .scan-shimmer {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.04) 0%, rgba(52, 211, 153, 0.16) 50%, rgba(52, 211, 153, 0.04) 100%);
+      background-size: 200% 100%;
+      animation: scan-linear 1.4s linear infinite;
+    }
+
+    /* Subtle View Entrance */
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .view-enter {
+      animation: fadeSlide 0.2s ease-out forwards;
+    }
+
+    /* Minimal Scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  </style>
+</head>
+
+<body
+  class="micro-grain min-h-screen text-slate-200 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Contrasting Atmospheric Gradient Blur Layer -->
+  <div class="ambient-bg-layer" aria-hidden="true">
+    <div class="ambient-wash ambient-wash-1"></div>
+    <div class="ambient-wash ambient-wash-2"></div>
+    <div class="ambient-wash ambient-wash-3"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"
+    class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+  </div>
+
+  <!-- App Root -->
+  <div id="app" class="relative z-10 min-h-screen w-full"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CRISP INLINE SVG ICONS (ZERO CIRCLES)
+    // =========================================================================
+    const ICONS = {
+      chat: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2.5h12v8.5H6.5L3 13.5V11H2V2.5z"/><path d="M5 6h6M5 8.5h4"/></svg>`,
+      shield: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.5L2.5 3.8v4.5c0 3.2 2.3 5.2 5.5 6.2 3.2-1 5.5-3 5.5-6.2V3.8L8 1.5z"/><path d="M5.5 8l1.8 1.8L10.8 6"/></svg>`,
+      globe: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="12" height="12"/><path d="M2 6h12M2 10h12M6 2v12M10 2v12"/></svg>`,
+      proc: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 3h11v10h-11V3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>`,
+      sat: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="6" y="6" width="4" height="4"/><path d="M1.5 4.5L4.5 1.5l3 3-3 3-3-3zM11.5 8.5l3 3-3 3-3-3 3-3zM6 10l-3 3"/></svg>`,
+      intel: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3h12v10H2V3z"/><path d="M4.5 10.5L7 7.5l2 2 2.5-3.5"/></svg>`,
+      equip: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5l6-3 6 3v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3M8 8v6"/></svg>`,
+      decision: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="4.5" height="4.5"/><rect x="9.5" y="2" width="4.5" height="4.5"/><rect x="5.75" y="9.5" width="4.5" height="4.5"/><path d="M4.25 6.5V8h7.5V6.5M8 8v1.5"/></svg>`,
+      send: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h11M9 4l4 4-4 4"/></svg>`,
+      dock: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11"/><path d="M10 2.5v11"/></svg>`,
+      logout: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 2.5H2.5v11H6M10.5 5l3 3-3 3M5.5 8h8"/></svg>`,
+      menu: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h12M2 12h12"/></svg>`,
+      back: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 8H3M7 4L3 8l4 4"/></svg>`,
+      close: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`
+    };
+
+    // =========================================================================
+    // 2. DATA MODELS & INITIAL STATE
+    // =========================================================================
+    const DEMO_ROLES = {
+      USER: {
+        role: 'USER',
+        label: 'Branch User',
+        name: 'Col. R. S. Rathore',
+        appointment: 'Dir Proc · GS (Proc)',
+        branch: 'Northern Command – Branch 01',
+        branchShort: 'NC-01',
+        clearance: 'RESTRICTED',
+        serviceId: 'IC-64219M',
+        accent: 'bg-sky-400',
+        desc: 'Main Agent Chat + all 5 LOE Workspaces (Procurement Active)'
+      },
+      DGO: {
+        role: 'DGO',
+        label: 'Branch DGO Official',
+        name: 'Brig. V. K. Menon',
+        appointment: 'DGO · Authorised Official',
+        branch: 'Northern Command – Branch 01',
+        branchShort: 'NC-01',
+        clearance: 'RESTRICTED · DGO',
+        serviceId: 'IC-51804K',
+        accent: 'bg-emerald-400',
+        desc: 'Full Branch Access + DGO Approvals Queue & Agent Audit Logs'
+      },
+      HQ: {
+        role: 'HQ',
+        label: 'Global Command HQ',
+        name: 'Lt. Gen. A. K. Deshmukh',
+        appointment: 'DG HQ · Global Oversight',
+        branch: 'HQ Global Command · New Delhi',
+        branchShort: 'HQ-GC',
+        clearance: 'TOP · GLOBAL C2',
+        serviceId: 'IC-40112A',
+        accent: 'bg-amber-400',
+        desc: 'Multi-Branch Telemetry, All DGOs Oversight & Cross-Branch Ledger'
+      }
+    };
+
+    const LOE_MODULES = [
+      {
+        id: 'loe-procurement',
+        code: 'LOE-01',
+        name: 'Procurement',
+        icon: 'proc',
+        status: 'ACTIVE',
+        agent: 'Procurement Subagent',
+        scope: 'Revenue & Capital DPM 2025 Pipeline',
+        desc: 'End-to-end procurement orchestration, TEC compliance matrices, immutable note sheets, and CFA/DGO approval gates.'
+      },
+      {
+        id: 'loe-satellite',
+        code: 'LOE-02',
+        name: 'Satellite Imagery',
+        icon: 'sat',
+        status: 'STANDBY',
+        agent: 'GEOINT Imagery Subagent',
+        scope: 'Sector SAR / Optical Change Detection',
+        desc: 'Automated high-altitude terrain corridor analysis, depot thermal sweeps, and clearance-gated inter-branch imagery sharing.',
+        capabilities: ['SAR Change Detection', 'High-Altitude Corridor Mapping', 'Convoy Movement Verification', 'Inter-Branch Imagery Transfer']
+      },
+      {
+        id: 'loe-intel',
+        code: 'LOE-03',
+        name: 'Intelligence Analysis',
+        icon: 'intel',
+        status: 'STANDBY',
+        agent: 'SIGINT / OSINT Fusion Subagent',
+        scope: 'Multi-Source Threat Synthesis',
+        desc: 'Automated pattern-of-life anomaly detection, SitRep drafting, and need-to-know redacted intelligence briefs across commands.',
+        capabilities: ['Multi-Source Fusion', 'Threat Pattern Synthesis', 'Automated SitRep Drafting', 'Need-to-Know Redaction']
+      },
+      {
+        id: 'loe-equipment',
+        code: 'LOE-04',
+        name: 'Defence Equipment Mgmt',
+        icon: 'equip',
+        status: 'STANDBY',
+        agent: 'Ordnance & Readiness Subagent',
+        scope: 'Fleet Readiness & Depot Balancing',
+        desc: 'Real-time armoured fleet readiness telemetry, predictive maintenance scheduling, and ordnance spares balancing.',
+        capabilities: ['Fleet Readiness Telemetry', 'Predictive Maintenance Alerts', 'Depot Stock Balancing', 'Spares Inter-Branch Transfer']
+      },
+      {
+        id: 'loe-decision',
+        code: 'LOE-05',
+        name: 'Decision Support & Validation',
+        icon: 'decision',
+        status: 'STANDBY',
+        agent: 'COA & Policy Validation Subagent',
+        scope: 'Wargaming & Doctrine Compliance',
+        desc: 'Course-of-Action (COA) risk simulation, DPM/doctrine compliance validation, and multi-agent cross-check synthesis.',
+        capabilities: ['COA Risk Simulation', 'Doctrine & DPM Compliance Check', 'Resource Allocation Optimization', 'Cross-LOE Conflict Resolution']
+      }
+    ];
+
+    const PIPELINE_STAGES = [
+      { id: '01', code: '01 SoC', label: 'Statement of Case', count: 9 },
+      { id: '02', code: '02 AoN', label: 'Acceptance of Necessity', count: 7 },
+      { id: '03', code: '03 RFP', label: 'Request for Proposal', count: 8 },
+      { id: '04', code: '04 TEC', label: 'Technical Evaluation', count: 10, highlight: true },
+      { id: '05', code: '05 CNC', label: 'Commercial Negotiation', count: 5 },
+      { id: '06', code: '06 Award', label: 'Contract & Award', count: 9 }
+    ];
+
+    const initialCases = [
+      {
+        id: 'PR-0412',
+        title: 'Winter jackets, 1,000',
+        route: 'REVENUE ROUTE · DPM 2025',
+        stageId: '04',
+        stageLabel: 'TEC · awaiting CFA',
+        dayCurrent: 4,
+        dayNorm: 10,
+        estCost: '₹ 1.42 Cr',
+        holder: 'CFA / DGO',
+        stalled: false,
+        steps: [
+          { label: 'SoC', state: 'done' },
+          { label: 'QRs', state: 'done' },
+          { label: 'IFA', state: 'done' },
+          { label: 'AoN', state: 'done' },
+          { label: 'RFP', state: 'done' },
+          { label: 'TEC (awaiting CFA)', state: 'current' },
+          { label: 'CNC', state: 'pending' },
+          { label: 'Award', state: 'pending' }
+        ],
+        notes: [
+          { num: 13, author: 'DIR PROC', dsc: true, time: '02 Dec · 11:15', text: 'Bid opening done. Technical bids from 5 vendors logged. Record at Folio 28.' },
+          { num: 14, author: 'CHAIRMAN TEC', dsc: true, time: '04 Dec · 10:18', text: '3 of 5 bids compliant. Matrix at Folio 31. Forwarded for CFA / DGO approval.' }
+        ],
+        vendors: [
+          { name: 'Vendor A', oem: true, specs: 'pass', emd: true, result: 'Compliant' },
+          { name: 'Vendor B', oem: true, specs: 'pass', emd: true, result: 'Compliant' },
+          { name: 'Vendor C', oem: true, specs: '✗ weight', emd: true, result: 'Non-compliant' },
+          { name: 'Vendor D', oem: false, specs: 'pass', emd: true, result: 'Non-compliant' },
+          { name: 'Vendor E', oem: true, specs: 'pass', emd: true, result: 'Compliant' }
+        ],
+        folios: [
+          { num: 12, label: '12 SoC', summary: 'Operational justification for 1,000 extreme-cold-weather jackets (-25°C rating) for high-altitude sector deployment under Revenue Route DPM 2025.' },
+          { num: 18, label: '18 IFA', summary: 'IFA financial concurrence granted under Code Head 110/04. LPP benchmark verified within +3.2% variance.' },
+          { num: 22, label: '22 RFP', summary: 'Open Tender Enquiry published on ADN & CPPP with 21-day bid window and DGQA thermal compliance clause.' },
+          { num: 28, label: '28 Bid Opening', summary: '5 sealed technical bids opened by Board of Officers. Earnest Money Deposit (EMD) verified for all 5 bidders.' },
+          { num: 31, label: '31 TEC Report', summary: 'Technical Evaluation Committee report signed by Chairman TEC, DGQA, and User Rep. 3 of 5 bidders compliant; forwarded for CFA/DGO approval.' }
+        ],
+        signatureChain: [
+          { role: 'Chairman TEC', signed: true },
+          { role: 'Technical rep (DGQA)', signed: true },
+          { role: 'User rep', signed: true },
+          { role: 'CFA / DGO', signed: false }
+        ],
+        agentCheck: 'All 5 bids verified against RFP QRs & DPM 2025 Para 4.18. 2 non-conforming items flagged (Vendor C weight +320g; Vendor D missing OEM cert). LPP variance within norm.'
+      },
+      {
+        id: 'PR-0398',
+        title: 'Tactical night-vision optics',
+        route: 'REVENUE ROUTE · DPM 2025',
+        stageId: '02',
+        stageLabel: 'Stalled on IFA (12d)',
+        dayCurrent: 12,
+        dayNorm: 7,
+        estCost: '₹ 3.85 Cr',
+        holder: 'IFA Office',
+        stalled: true
+      },
+      {
+        id: 'PR-0420',
+        title: 'High-altitude rations',
+        route: 'REVENUE ROUTE · DPM 2025',
+        stageId: '03',
+        stageLabel: 'RFP · ready for edit',
+        dayCurrent: 2,
+        dayNorm: 7,
+        estCost: '₹ 2.60 Cr',
+        holder: 'Dir Proc',
+        stalled: false
+      },
+      {
+        id: 'PR-0340',
+        title: 'Field radio sets',
+        route: 'REVENUE ROUTE · DPM 2025',
+        stageId: '06',
+        stageLabel: 'Awarded · PBG 21d',
+        dayCurrent: 6,
+        dayNorm: 14,
+        estCost: '₹ 2.15 Cr',
+        holder: 'Contract Cell',
+        stalled: false
+      }
+    ];
+
+    const initialApprovals = [
+      {
+        id: 'APR-901',
+        type: 'PROCUREMENT GATE',
+        caseId: 'PR-0412',
+        title: 'CFA / DGO Sign-off: TEC Report — Winter jackets, 1,000',
+        branch: 'Northern Command – Branch 01',
+        requestedBy: 'Col. R. S. Rathore (Dir Proc)',
+        time: 'Today · 10:18',
+        status: 'PENDING',
+        summary: 'Approving the TEC report unlocks commercial price bid opening (CNC) for 3 compliant vendors (Vendor A, B, E).',
+        policyRule: 'DPM 2025 · Para 4.18 (TEC Evaluation & CFA Concurrence)',
+        agentVerification: 'Verified by Procurement Subagent: 3/5 bids compliant, 2 non-compliant documented at Folio 31. DSC chain complete up to User Rep.',
+        checklist: [
+          { label: 'DSC Signature Chain (Chairman TEC, DGQA, User Rep)', ok: true },
+          { label: 'LPP Variance within +/- 5% norm (+3.2%)', ok: true },
+          { label: 'Zero Blacklisted Vendors in Compliant Pool', ok: true },
+          { label: 'Budget Code Head 110/04 Availability Confirmed', ok: true }
+        ]
+      },
+      {
+        id: 'APR-902',
+        type: 'INTER-BRANCH DATA',
+        caseId: 'PR-0412',
+        title: 'Inter-Branch Data Request: Western Command Vendor Pricing & QA',
+        branch: 'NC-01 → WC-02',
+        requestedBy: 'Main Agent (via Dir Proc)',
+        time: 'Today · 11:05',
+        status: 'PENDING',
+        summary: 'Requesting historical winter gear pricing & QA rejection logs for Vendor A & B from Western Command (Branch 02) prior to CNC.',
+        policyRule: 'ADN Inter-Branch Rule IB-04 · Dual-DGO Clearance',
+        agentVerification: 'Scope strictly redacted to Vendor A & B pricing/QA metrics. Zero operational deployment data included.',
+        checklist: [
+          { label: 'ADN Isolated Tunnel Authenticated', ok: true },
+          { label: 'Need-to-Know Redaction Applied by Main Agent', ok: true },
+          { label: 'Originating DGO Approval (Northern Command)', ok: false },
+          { label: 'Receiving DGO Concurrence (Western Command)', ok: true }
+        ]
+      },
+      {
+        id: 'APR-903',
+        type: 'PROCUREMENT GATE',
+        caseId: 'PR-0340',
+        title: 'PBG Extension Counter-Signature — Field radio sets',
+        branch: 'Northern Command – Branch 01',
+        requestedBy: 'Contract Cell · NC-01',
+        time: 'Yesterday · 16:40',
+        status: 'APPROVED',
+        summary: '60-day extension of Performance Bank Guarantee for final 20% consignment QA.',
+        policyRule: 'DPM 2025 · Para 7.9 (PBG Validity)',
+        agentVerification: 'Verified against Supply Order SO-0340. Bank guarantee format compliant.',
+        checklist: [
+          { label: 'Original PBG Expiry Verified (21 days remaining)', ok: true },
+          { label: 'Vendor Consent Attached', ok: true }
+        ]
+      }
+    ];
+
+    const initialLogs = [
+      { id: 'LOG-108', time: '10:42', category: 'AGENT', branch: 'NC-01', actor: 'Procurement Subagent', message: 'Drafted RFP for PR-0420 (High-altitude rations) against GSQR-442.' },
+      { id: 'LOG-107', time: '10:31', category: 'AGENT', branch: 'NC-01', actor: 'Procurement Subagent', message: 'PR-0398 stalled on IFA for 12 days; owner & DGO alerted.' },
+      { id: 'LOG-106', time: '10:18', category: 'USER', branch: 'NC-01', actor: 'Chairman TEC', message: 'Signed Note 14 (DSC) on PR-0412. TEC report routed to CFA / DGO.' },
+      { id: 'LOG-105', time: '09:52', category: 'AGENT', branch: 'NC-01', actor: 'Main Agent → Procurement', message: 'Policy query answered: Single-tender eligibility under DPM 2025.' },
+      { id: 'LOG-104', time: '09:40', category: 'INTER-BRANCH', branch: 'WC-02', actor: 'DGO Western Command', message: 'Pre-approved Vendor A/B pricing ledger share to NC-01 (Rule IB-04).' },
+      { id: 'LOG-103', time: '09:15', category: 'APPROVAL', branch: 'EC-03', actor: 'DGO Eastern Command', message: 'Approved AoN Gate for EC-0194 (High-altitude tentage) via DSC.' }
+    ];
+
+    const BRANCH_TELEMETRY = [
+      { id: 'NC-01', name: 'Northern Command', code: 'Branch 01', dgo: 'Brig. V. K. Menon', activeCases: 48, stalled: 6, util: 62, sla: '96.4%', compliance: 'COMPLIANT' },
+      { id: 'WC-02', name: 'Western Command', code: 'Branch 02', dgo: 'Brig. S. P. Gill', activeCases: 34, stalled: 2, util: 71, sla: '98.1%', compliance: 'COMPLIANT' },
+      { id: 'EC-03', name: 'Eastern Command', code: 'Branch 03', dgo: 'Brig. M. K. Tiwari', activeCases: 29, stalled: 3, util: 58, sla: '95.0%', compliance: 'REVIEW' },
+      { id: 'SC-04', name: 'Southern Command', code: 'Branch 04', dgo: 'Brig. R. Nair', activeCases: 22, stalled: 1, util: 49, sla: '99.2%', compliance: 'COMPLIANT' }
+    ];
+
+    const initialTransfers = [
+      { id: 'IBT-401', from: 'NC-01', to: 'WC-02', subject: 'Vendor A & B Winter Gear Pricing (PR-0412)', rule: 'IB-04 · Dual-DGO', status: 'AWAITING DGO', time: '11:05' },
+      { id: 'IBT-398', from: 'WC-02', to: 'NC-01', subject: 'LPP Benchmark Sheet — Tactical Boots', rule: 'IB-02 · Standard LPP', status: 'COMPLETED', time: '09:12' },
+      { id: 'IBT-395', from: 'EC-03', to: 'HQ-GC', subject: 'Q3 Revenue Utilisation Rollup', rule: 'IB-01 · HQ Telemetry', status: 'COMPLETED', time: '08:30' }
+    ];
+
+    const initialChatMessages = [
+      {
+        id: 'm-0',
+        sender: 'agent',
+        routedTo: 'MAIN AGENT · ORCHESTRATOR',
+        time: '10:00',
+        title: 'ADN Isolated Session Ready',
+        body: 'All operational queries are routed through the Main Agent to the appropriate Line of Effort (LOE) subagent. This conversation persists continuously as you navigate between workspaces.',
+        citation: 'SYSTEM · 1 LOE ACTIVE (PROCUREMENT) · 4 LOEs STANDBY',
+        actions: [
+          { label: 'Open Case PR-0412', action: 'open-case', target: 'PR-0412' },
+          { label: 'Open Procurement LOE', action: 'open-loe', target: 'loe-procurement' }
+        ]
+      }
+    ];
+
+    // Global Persistent State
+    const state = {
+      user: null,
+      sidebarOpen: false,
+      chatDockOpen: true,
+      activeView: 'chat', // 'chat' | 'loe-procurement' | 'loe-satellite' | ... | 'dgo' | 'hq'
+      procurementSubView: 'overview', // 'overview' | 'case'
+      selectedCaseId: 'PR-0412',
+      selectedFolioNum: 12,
+      selectedStageFilter: 'ALL',
+      dgoTab: 'approvals',
+      selectedApprovalId: 'APR-901',
+      logFilter: 'ALL',
+      logSearch: '',
+      hqSelectedBranch: 'ALL',
+      isRouting: false,
+      routingLabel: 'MAIN AGENT → PROCUREMENT SUBAGENT · DPM 2025',
+      chatMessages: [...initialChatMessages],
+      cases: JSON.parse(JSON.stringify(initialCases)),
+      approvals: JSON.parse(JSON.stringify(initialApprovals)),
+      logs: JSON.parse(JSON.stringify(initialLogs)),
+      transfers: JSON.parse(JSON.stringify(initialTransfers))
+    };
+
+    // =========================================================================
+    // 3. UTILITIES (TIME, LOGGING, TOASTS, MODALS, CONTEXT)
+    // =========================================================================
+    function getTime() {
+      return new Date().toTimeString().slice(0, 5);
+    }
+
+    function addLog(category, actor, message, branchOverride) {
+      state.logs.unshift({
+        id: 'LOG-' + (109 + state.logs.length),
+        time: getTime(),
+        category,
+        branch: branchOverride || (state.user ? state.user.branchShort : 'NC-01'),
+        actor,
+        message
+      });
+    }
+
+    function getPendingCount() {
+      return state.approvals.filter(a => a.status === 'PENDING').length;
+    }
+
+    function getCurrentContextLabel() {
+      if (state.activeView === 'chat') return 'MAIN AGENT';
+      if (state.activeView === 'loe-procurement') {
+        return state.procurementSubView === 'case' ? `CASE ${state.selectedCaseId}` : 'PROCUREMENT LOE';
+      }
+      if (state.activeView === 'dgo') return 'DGO CONSOLE';
+      if (state.activeView === 'hq') return 'GLOBAL COMMAND HQ';
+      const mod = LOE_MODULES.find(m => m.id === state.activeView);
+      return mod ? `${mod.name.toUpperCase()} (STANDBY)` : 'COMMAND SHELL';
+    }
+
+    function showToast(title, subtitle, tone = 'emerald') {
+      const container = document.getElementById('toast-container');
+      const barColors = { emerald: 'bg-emerald-400', amber: 'bg-amber-400', crimson: 'bg-red-400' };
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto chrome-surface border border-white/10 rounded-xl px-4 py-3 flex items-start gap-3 transition-all duration-200 translate-y-2 opacity-0 shadow-2xl';
+      el.innerHTML = `
+        <div class="w-[3px] self-stretch rounded-sm ${barColors[tone]} shrink-0"></div>
+        <div class="text-xs">
+          <div class="font-semibold text-white">${title}</div>
+          ${subtitle ? `<div class="text-slate-400 mt-0.5 font-mono text-[11px]">${subtitle}</div>` : ''}
+        </div>
+      `;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 3400);
+    }
+
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    // =========================================================================
+    // 4. AUTH, NAVIGATION & PERSISTENT CHAT ACTIONS
+    // =========================================================================
+    function loginAs(roleKey) {
+      state.user = { ...DEMO_ROLES[roleKey] };
+      if (state.activeView === 'dgo' && roleKey === 'USER') state.activeView = 'chat';
+      if (state.activeView === 'hq' && roleKey !== 'HQ') state.activeView = 'chat';
+      state.sidebarOpen = false;
+      addLog('USER', state.user.name, `Authenticated (${state.user.appointment}).`, state.user.branchShort);
+      render();
+      showToast(`Clearance Active: ${state.user.label}`, `${state.user.branchShort} · ${state.user.clearance}`, 'emerald');
+    }
+
+    function handleLoginForm(e) {
+      e.preventDefault();
+      const roleVal = document.getElementById('login-role').value;
+      loginAs(roleVal);
+    }
+
+    function logout() {
+      if (state.user) addLog('USER', state.user.name, 'Terminated ADN C2 session.', state.user.branchShort);
+      state.user = null;
+      state.activeView = 'chat';
+      render();
+      showToast('Session Closed', 'Returned to Clearance Gate.', 'amber');
+    }
+
+    function navigate(viewId) {
+      if (viewId === 'dgo' && state.user.role === 'USER') {
+        showToast('Access Restricted', 'DGO Console requires Authorised Official clearance.', 'crimson');
+        return;
+      }
+      if (viewId === 'hq' && state.user.role !== 'HQ') {
+        showToast('Access Restricted', 'Global Command requires HQ Oversight clearance.', 'crimson');
+        return;
+      }
+      state.activeView = viewId;
+      state.sidebarOpen = false;
+      render();
+    }
+
+    function openCase(caseId) {
+      state.activeView = 'loe-procurement';
+      state.procurementSubView = 'case';
+      state.selectedCaseId = caseId;
+      state.sidebarOpen = false;
+      render();
+    }
+
+    function sendChatMessage(e, presetText = null, inputId = 'main-chat-input') {
+      if (e) e.preventDefault();
+      if (state.isRouting) return;
+
+      const inputEl = document.getElementById(inputId);
+      const text = (presetText || (inputEl ? inputEl.value : '')).trim();
+      if (!text) return;
+      if (inputEl) inputEl.value = '';
+
+      state.chatMessages.push({
+        id: 'u-' + Date.now(),
+        sender: 'user',
+        time: getTime(),
+        body: text
+      });
+
+      const lower = text.toLowerCase();
+      let response;
+      if (lower.includes('without a tender') || lower.includes('single tender') || lower.includes('dpm')) {
+        state.routingLabel = 'MAIN AGENT → PROCUREMENT SUBAGENT · DPM 2025';
+        response = {
+          routedTo: 'MAIN AGENT → PROCUREMENT SUBAGENT',
+          title: 'DPM 2025 Policy Ruling · Single Tender / PAC',
+          body: 'Direct procurement without open tender depends on value slab and classification. For 1,000 winter jackets (Est. ₹ 1.42 Cr), Open Tender Enquiry (OTE) is mandatory unless an Operational Urgency Waiver or PAC is approved by the CFA with IFA concurrence.',
+          citation: 'DPM 2025 · CLAUSE 4.4.2 & PARA 4.18 · P. 64',
+          actions: [
+            { label: 'Open Case PR-0412', action: 'open-case', target: 'PR-0412' }
+          ]
+        };
+      } else if (lower.includes('pricing') || lower.includes('inter-branch') || lower.includes('western command')) {
+        state.routingLabel = 'MAIN AGENT → INTER-BRANCH POLICY ENGINE · RULE IB-04';
+        response = {
+          routedTo: 'MAIN AGENT → PROCUREMENT SUBAGENT (IB-04)',
+          title: 'Inter-Branch Pricing Request Prepared',
+          body: 'Cross-branch winter gear pricing & vendor QA history is governed by ADN Rule IB-04. Need-to-know redaction is ready. Route this request to the DGO Console for encrypted retrieval.',
+          citation: 'ADN GOVERNANCE · RULE IB-04 · DUAL-DGO GATE',
+          actions: [
+            { label: 'Route Request to DGO Console', action: 'push-interbranch', target: 'PR-0412' },
+            { label: 'Open Case PR-0412', action: 'open-case', target: 'PR-0412' }
+          ]
+        };
+      } else if (lower.includes('satellite') || lower.includes('intel') || lower.includes('equipment') || lower.includes('decision')) {
+        state.routingLabel = 'MAIN AGENT → STANDBY LOE ROUTER';
+        response = {
+          routedTo: 'MAIN AGENT → STANDBY SUBAGENT',
+          title: 'Standby Module Routed',
+          body: 'Intent classified for a Standby LOE subagent. In this demo build, live case execution is active on Procurement (LOE-01). You can inspect the Standby LOE preview or run a Procurement query.',
+          citation: 'ORCHESTRATOR · STANDBY PREVIEW',
+          actions: [
+            { label: 'Open Procurement LOE', action: 'open-loe', target: 'loe-procurement' }
+          ]
+        };
+      } else {
+        state.routingLabel = 'MAIN AGENT → PROCUREMENT SUBAGENT · CASE PR-0412';
+        response = {
+          routedTo: 'MAIN AGENT → PROCUREMENT SUBAGENT',
+          title: 'TEC Compliance Summary · Case PR-0412',
+          body: 'Case PR-0412 (Winter jackets, 1,000) is at Stage 04 TEC (Day 4 / 10). 3 of 5 bidders are compliant (Vendor A, B, E). Vendor C failed weight threshold; Vendor D lacked OEM cert. Ready for CFA / DGO sign-off.',
+          citation: 'CASE PR-0412 · FOLIO 31 · DPM 2025',
+          actions: [
+            { label: 'Open Case PR-0412', action: 'open-case', target: 'PR-0412' },
+            { label: 'Route Request to DGO Console', action: 'push-interbranch', target: 'PR-0412' }
+          ]
+        };
+      }
+
+      state.isRouting = true;
+      addLog('AGENT', response.routedTo, `Query: "${text.slice(0, 64)}${text.length > 64 ? '…' : ''}"`);
+      render();
+      scrollChats();
+
+      setTimeout(() => {
+        state.isRouting = false;
+        state.chatMessages.push({
+          id: 'a-' + Date.now(),
+          sender: 'agent',
+          time: getTime(),
+          ...response
+        });
+        render();
+        scrollChats();
+      }, 720);
+    }
+
+    function scrollChats() {
+      setTimeout(() => {
+        document.querySelectorAll('.chat-scroll-area').forEach(el => {
+          el.scrollTop = el.scrollHeight;
+        });
+      }, 30);
+    }
+
+    function runChatAction(action, target) {
+      if (action === 'open-case') openCase(target);
+      else if (action === 'open-loe') {
+        state.procurementSubView = 'overview';
+        navigate(target);
+      } else if (action === 'push-interbranch') {
+        requestInterBranchData(target);
+      }
+    }
+
+    // =========================================================================
+    // 5. PROCUREMENT & DGO WORKFLOW LOGIC
+    // =========================================================================
+    function signAndForward(caseId) {
+      const c = state.cases.find(x => x.id === caseId);
+      if (!c) return;
+      const input = document.getElementById('draft-note-input');
+      const txt = input && input.value.trim()
+        ? input.value.trim()
+        : 'TEC compliance matrix verified at Folio 31. Forwarded with DSC for CFA / DGO approval.';
+      const nextNum = c.notes.length ? Math.max(...c.notes.map(n => n.num)) + 1 : 1;
+
+      c.notes.push({
+        num: nextNum,
+        author: state.user.appointment.split('·')[0].trim().toUpperCase(),
+        dsc: true,
+        time: `Today · ${getTime()}`,
+        text: txt
+      });
+
+      const newId = 'APR-' + (904 + state.approvals.length);
+      state.approvals.unshift({
+        id: newId,
+        type: 'PROCUREMENT GATE',
+        caseId: c.id,
+        title: `CFA / DGO Sign-off: ${c.title} (${c.id})`,
+        branch: state.user.branch,
+        requestedBy: `${state.user.name} (${state.user.appointment})`,
+        time: `Today · ${getTime()}`,
+        status: 'PENDING',
+        summary: txt,
+        policyRule: 'DPM 2025 · Para 4.18 Gate Concurrence',
+        agentVerification: c.agentCheck,
+        checklist: [
+          { label: `Immutable Note ${nextNum} Signed with DSC`, ok: true },
+          { label: 'Procurement Subagent Compliance Check Passed', ok: true },
+          { label: 'Budget Code Head 110/04 Confirmed', ok: true }
+        ]
+      });
+      state.selectedApprovalId = newId;
+
+      addLog('USER', state.user.name, `Signed Note ${nextNum} (DSC) on ${c.id} and forwarded to DGO Queue.`);
+      render();
+      showToast(`Note ${nextNum} Locked & Forwarded`, `${c.id} pushed to DGO Approvals Queue.`, 'emerald');
+    }
+
+    function requestInterBranchData(caseId) {
+      const newId = 'APR-' + (904 + state.approvals.length);
+      state.approvals.unshift({
+        id: newId,
+        type: 'INTER-BRANCH DATA',
+        caseId,
+        title: `Inter-Branch Data Request: Vendor Pricing & QA (${caseId})`,
+        branch: `${state.user.branchShort} → WC-02`,
+        requestedBy: `${state.user.name} via Main Agent`,
+        time: `Today · ${getTime()}`,
+        status: 'PENDING',
+        summary: `Requesting redacted vendor pricing & QA history from Western Command (WC-02) for ${caseId}.`,
+        policyRule: 'ADN Rule IB-04 · Dual-DGO Clearance',
+        agentVerification: 'Main Agent verified need-to-know redaction. Zero operational metadata exposed.',
+        checklist: [
+          { label: 'ADN Isolated Tunnel Authenticated', ok: true },
+          { label: 'Automated Redaction Filter Passed', ok: true },
+          { label: 'Originating DGO Sign-off', ok: false }
+        ]
+      });
+      state.transfers.unshift({
+        id: 'IBT-' + (402 + state.transfers.length),
+        from: state.user.branchShort,
+        to: 'WC-02',
+        subject: `Vendor Pricing & QA Ledger (${caseId})`,
+        rule: 'IB-04 · Dual-DGO',
+        status: 'AWAITING DGO',
+        time: getTime()
+      });
+      addLog('INTER-BRANCH', state.user.name, `Routed inter-branch data request for ${caseId} to DGO Console.`);
+      render();
+      showToast('Inter-Branch Request Routed', 'Queued in DGO Console under Rule IB-04.', 'amber');
+    }
+
+    function openRaiseQueryModal(caseId) {
+      openModal(`
+        <div class="chrome-surface border border-white/10 rounded-2xl max-w-md w-full p-6 view-enter shadow-2xl">
+          <div class="flex items-center justify-between pb-3 mb-4 hairline-b">
+            <span class="font-mono text-xs text-amber-400 uppercase tracking-wider">RAISE FORMAL QUERY · ${caseId}</span>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5">${ICONS.close}</button>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">Queries are appended immutably to the case audit ledger.</p>
+          <textarea id="query-text" rows="3" class="w-full bg-white/[0.03] border border-white/10 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-amber-500/60" placeholder="Enter clarification required..."></textarea>
+          <div class="flex justify-end gap-2 mt-4">
+            <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl text-xs text-slate-300 hover:bg-white/5 transition">Cancel</button>
+            <button onclick="confirmQuery('${caseId}')" class="px-4 py-2 rounded-xl bg-amber-500 text-[#06090B] font-semibold text-xs hover:bg-amber-400 transition">Log Query</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmQuery(caseId) {
+      const txt = document.getElementById('query-text').value.trim();
+      if (!txt) return;
+      addLog('USER', state.user.name, `Raised query on ${caseId}: "${txt}"`);
+      closeModal();
+      render();
+      showToast('Query Logged', `Recorded in ${caseId} audit trail.`, 'amber');
+    }
+
+    function decideApproval(id, status) {
+      const item = state.approvals.find(a => a.id === id);
+      if (!item) return;
+      item.status = status;
+      item.decidedBy = state.user.name;
+      item.decidedAt = `Today · ${getTime()}`;
+
+      if (status === 'APPROVED') {
+        item.checklist.forEach(c => c.ok = true);
+        if (item.type === 'PROCUREMENT GATE') {
+          const c = state.cases.find(x => x.id === item.caseId);
+          if (c && c.signatureChain) {
+            const sig = c.signatureChain.find(s => s.role.includes('CFA') || s.role.includes('DGO'));
+            if (sig) sig.signed = true;
+          }
+        }
+        if (item.type === 'INTER-BRANCH DATA') {
+          const t = state.transfers.find(x => x.status === 'AWAITING DGO');
+          if (t) t.status = 'COMPLETED';
+        }
+      }
+      addLog('APPROVAL', state.user.name, `${status} [${item.id}] ${item.title} via DSC.`);
+      render();
+      showToast(`DGO Decision: ${status}`, `${item.id} locked in audit ledger.`, status === 'APPROVED' ? 'emerald' : status === 'QUERY' ? 'amber' : 'crimson');
+    }
+
+    // =========================================================================
+    // 6. SHARED CONTINUING MAIN AGENT CHAT (OPEN CANVAS & DOCKED PANE)
+    // =========================================================================
+    function renderChatMessagesHtml(compact = false) {
+      return `
+        ${state.chatMessages.map(msg => {
+        if (msg.sender === 'user') {
+          return `
+              <div class="flex justify-end">
+                <div class="${compact ? 'max-w-[92%]' : 'max-w-xl'} bg-white/[0.045] rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-100">
+                  <div class="flex items-center justify-between gap-4 mb-1 font-mono text-[10px] text-sky-400/90">
+                    <span>${state.user.appointment}</span>
+                    <span class="text-slate-500">${msg.time}</span>
+                  </div>
+                  <p class="leading-relaxed">${msg.body}</p>
+                </div>
+              </div>
+            `;
+        }
+        return `
+            <div class="flex justify-start">
+              <div class="${compact ? 'w-full' : 'max-w-2xl w-full'} pl-4 border-l-[3px] border-emerald-400/80 py-1">
+                <div class="flex items-center justify-between gap-2 mb-1.5 font-mono text-[10px]">
+                  <span class="text-emerald-400 font-semibold tracking-wide">${msg.routedTo}</span>
+                  <span class="text-slate-500">${msg.time}</span>
+                </div>
+                ${msg.title ? `<div class="font-display font-semibold ${compact ? 'text-xs' : 'text-sm'} text-white mb-1">${msg.title}</div>` : ''}
+                <p class="${compact ? 'text-xs' : 'text-sm'} text-slate-300 leading-relaxed mb-2.5">${msg.body}</p>
+                ${msg.citation ? `
+                  <div class="inline-block px-2.5 py-1 bg-white/[0.04] rounded-md font-mono text-[10px] text-emerald-300/90 mb-2.5">
+                    ${msg.citation}
+                  </div>
+                ` : ''}
+                ${msg.actions && msg.actions.length ? `
+                  <div class="flex flex-wrap gap-2 pt-2">
+                    ${msg.actions.map(act => `
+                      <button onclick="runChatAction('${act.action}', '${act.target}')" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-400 hover:text-[#06090B] text-emerald-300 font-mono text-[10px] font-medium transition">
+                        ${act.label} →
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+      }).join('')}
+
+        ${state.isRouting ? `
+          <div class="pl-4 border-l-[3px] border-emerald-400 py-2.5 rounded-r-xl scan-shimmer font-mono text-[10px] text-emerald-300">
+            ${state.routingLabel}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function renderDockedChatPanel() {
+      if (state.activeView === 'chat' || !state.chatDockOpen) return '';
+      return `
+        <aside class="hidden xl:flex flex-col w-[360px] shrink-0 hairline-l chrome-surface h-[calc(100vh-52px)] sticky top-[52px]">
+          <div class="px-5 py-3.5 hairline-b flex items-center justify-between">
+            <div class="pl-3 border-l-[3px] border-emerald-400">
+              <div class="font-mono text-[11px] font-semibold text-white tracking-wide">MAIN AGENT</div>
+              <div class="font-mono text-[10px] text-emerald-400/90">CONTEXT: ${getCurrentContextLabel()}</div>
+            </div>
+            <button onclick="state.chatDockOpen=false; render();" title="Collapse Main Agent Pane" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition">
+              ${ICONS.close}
+            </button>
+          </div>
+
+          <div class="chat-scroll-area flex-1 overflow-y-auto px-5 py-5 space-y-5">
+            ${renderChatMessagesHtml(true)}
+          </div>
+
+          <form onsubmit="sendChatMessage(event, null, 'dock-chat-input')" class="p-4 hairline-t flex gap-2">
+            <input id="dock-chat-input" type="text" autocomplete="off" placeholder="Continue with Main Agent..." class="flex-1 bg-white/[0.04] focus:bg-white/[0.06] border border-white/10 focus:border-emerald-400/60 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+            <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06090B] font-semibold text-xs flex items-center justify-center transition">
+              ${ICONS.send}
+            </button>
+          </form>
+        </aside>
+      `;
+    }
+
+    // =========================================================================
+    // 7. PAGE RENDERERS (100% CARDLESS OPEN-CANVAS ARCHITECTURE)
+    // =========================================================================
+
+    // 1. CLEARANCE GATE LOGIN (CARDLESS)
+    function renderLogin() {
+      return `
+        <div class="min-h-screen w-full flex flex-col">
+          <!-- Minimal Top Classification Strip -->
+          <div class="h-12 hairline-b chrome-surface px-6 flex items-center justify-between font-mono text-[11px]">
+            <div class="flex items-center gap-3">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">ADN · ISOLATED</span>
+              <span class="text-slate-500 hidden sm:inline">INDIAN ARMY · MULTI-AGENT COMMAND & CONTROL</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-red-500/15 text-red-400 font-semibold tracking-wider">RESTRICTED</span>
+          </div>
+
+          <!-- Open-Canvas Split Layout Separated by 1px Vertical Hairline -->
+          <div class="flex-1 max-w-6xl w-full mx-auto px-6 sm:px-10 py-12 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center view-enter">
+            <!-- Left: Brand & System Identity -->
+            <div class="lg:col-span-6 space-y-6 lg:pr-8">
+              <div class="inline-flex items-center gap-2.5 pl-3 border-l-[3px] border-emerald-400 font-mono text-[11px] text-emerald-400 uppercase tracking-widest">
+                5 LOE ORCHESTRATOR · DPM 2025 · ON-PREMISE
+              </div>
+              <h1 class="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight leading-[1.1]">
+                ARMY C2 ·<br/>MULTI-AGENT COMMAND
+              </h1>
+              <p class="text-sm text-slate-400 leading-relaxed max-w-md">
+                Unified branch-to-HQ command interface with isolated Main Agent orchestration, immutable procurement note sheets, and dual-DGO inter-branch governance.
+              </p>
+
+              <!-- 3 Sleek Clickable Demo Role Rows (No Cards) -->
+              <div class="pt-6 hairline-t">
+                <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-3">Instant Demo Clearance</div>
+                <div class="divide-y divide-white/[0.08]">
+                  ${Object.values(DEMO_ROLES).map(r => `
+                    <button onclick="loginAs('${r.role}')" class="w-full text-left py-3.5 px-3 row-wash flex items-start justify-between gap-4 group">
+                      <div class="flex items-start gap-3.5">
+                        <span class="w-[3px] h-10 rounded-sm ${r.accent} shrink-0 mt-0.5"></span>
+                        <div>
+                          <div class="font-display font-semibold text-sm text-white group-hover:text-emerald-300 transition">${r.label}</div>
+                          <div class="font-mono text-[10px] text-slate-500 mt-0.5">${r.appointment} · ${r.branchShort}</div>
+                          <div class="text-xs text-slate-400 mt-1">${r.desc}</div>
+                        </div>
+                      </div>
+                      <span class="font-mono text-[10px] text-emerald-400 opacity-70 group-hover:opacity-100 shrink-0 mt-1">ENTER →</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Frameless Floating Form Separated by Vertical Hairline -->
+            <div class="lg:col-span-6 lg:pl-12 lg:hairline-l">
+              <div class="max-w-md">
+                <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400 mb-1">Clearance Gate</div>
+                <h2 class="font-display text-2xl font-bold text-white mb-6">Authenticate Session</h2>
+
+                <form onsubmit="handleLoginForm(event)" class="space-y-5">
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-2">Command Branch</label>
+                    <select class="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-emerald-400/60 transition">
+                      <option class="bg-[#06090B]">Northern Command – Branch 01</option>
+                      <option class="bg-[#06090B]">Western Command – Branch 02</option>
+                      <option class="bg-[#06090B]">Eastern Command – Branch 03</option>
+                      <option class="bg-[#06090B]">Southern Command – Branch 04</option>
+                      <option class="bg-[#06090B]">HQ Global Command · New Delhi</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-2">Appointment / Clearance Tier</label>
+                    <select id="login-role" class="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-emerald-400/60 transition">
+                      <option class="bg-[#06090B]" value="USER">Dir Proc · Branch User</option>
+                      <option class="bg-[#06090B]" value="DGO">DGO · Authorised Official</option>
+                      <option class="bg-[#06090B]" value="HQ">DG HQ · Global Command</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-2">Access Key / DSC Token</label>
+                    <input type="password" value="••••••••••••" class="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 font-mono text-sm text-slate-200 focus:outline-none focus:border-emerald-400/60 transition" />
+                  </div>
+
+                  <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06090B] font-semibold text-sm transition">
+                    Authenticate & Enter Console
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. TOP BAR (52px, translucent blur + bottom hairline)
+    function renderTopBar() {
+      return `
+        <header class="sticky top-0 z-30 h-[52px] hairline-b chrome-surface px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button onclick="state.sidebarOpen=!state.sidebarOpen; render();" class="lg:hidden p-2 rounded-xl text-slate-300 hover:bg-white/5">
+              ${ICONS.menu}
+            </button>
+            <div class="flex items-center gap-3 font-mono text-[11px] truncate">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">ADN · ISOLATED</span>
+              <span class="text-slate-400 truncate">${state.user.branchShort} · ${state.user.appointment}</span>
+              <span class="hidden md:inline-block px-2 py-0.5 rounded-md bg-red-500/15 text-red-400 font-semibold">${state.user.clearance}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 shrink-0">
+            <!-- Instant Role Switcher -->
+            <div class="hidden sm:flex items-center bg-white/[0.04] rounded-xl p-1 font-mono text-[10px]">
+              ${['USER', 'DGO', 'HQ'].map(r => `
+                <button onclick="loginAs('${r}')" class="px-2.5 py-1 rounded-lg transition ${state.user.role === r ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : 'text-slate-400 hover:text-white'}">${r}</button>
+              `).join('')}
+            </div>
+
+            <!-- Main Agent Pane Toggle -->
+            ${state.activeView !== 'chat' ? `
+              <button onclick="state.chatDockOpen=!state.chatDockOpen; render();" class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-[10px] transition ${state.chatDockOpen ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.04] text-slate-400 hover:text-white'}">
+                ${ICONS.dock}
+                <span>MAIN AGENT</span>
+              </button>
+            ` : ''}
+
+            <button onclick="logout()" title="Sign Out" class="p-2 rounded-xl text-slate-400 hover:text-red-400 hover:bg-white/5 transition">
+              ${ICONS.logout}
+            </button>
+          </div>
+        </header>
+      `;
+    }
+
+    // 3. COLLAPSIBLE LABELLED LEFT SIDEBAR (hairline right border, no boxes)
+    function renderSidebar() {
+      const pending = getPendingCount();
+      const navItem = (id, label, iconKey, tag = '') => {
+        const active = state.activeView === id;
+        return `
+          <button onclick="navigate('${id}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium transition relative ${active ? 'bg-white/[0.06] text-white' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'}">
+            ${active ? `<span class="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-sm bg-emerald-400"></span>` : ''}
+            <span class="flex items-center gap-2.5 truncate">
+              <span class="${active ? 'text-emerald-400' : 'text-slate-500'}">${ICONS[iconKey]}</span>
+              <span class="truncate">${label}</span>
+            </span>
+            ${tag}
+          </button>
+        `;
+      };
+
+      return `
+        <aside class="fixed lg:static inset-y-0 left-0 z-40 w-[240px] shrink-0 chrome-surface hairline-r flex flex-col transition-transform duration-200 ${state.sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}">
+          <div class="h-[52px] px-5 hairline-b flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-[3px] h-5 rounded-sm bg-emerald-400 inline-block"></span>
+              <span class="font-display font-bold text-sm text-white tracking-wide">ARMY C2</span>
+            </div>
+            <button onclick="state.sidebarOpen=false; render();" class="lg:hidden text-slate-400 hover:text-white">${ICONS.close}</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+            <div>
+              <div class="px-3 mb-2 font-mono text-[9px] uppercase tracking-widest text-slate-500">Command</div>
+              <div class="space-y-0.5">
+                ${navItem('chat', 'Main Agent', 'chat', `<span class="px-1.5 py-0.5 rounded-md font-mono text-[9px] bg-emerald-500/15 text-emerald-300">LIVE</span>`)}
+                ${(state.user.role === 'DGO' || state.user.role === 'HQ') ? navItem('dgo', 'DGO Console', 'shield', pending > 0 ? `<span class="px-1.5 py-0.5 rounded-md font-mono text-[9px] bg-amber-500/20 text-amber-300">${pending}</span>` : '') : ''}
+                ${state.user.role === 'HQ' ? navItem('hq', 'Global Command', 'globe', `<span class="px-1.5 py-0.5 rounded-md font-mono text-[9px] bg-sky-500/15 text-sky-300">HQ</span>`) : ''}
+              </div>
+            </div>
+
+            <div class="pt-5 hairline-t">
+              <div class="px-3 mb-2 font-mono text-[9px] uppercase tracking-widest text-slate-500">Lines of Effort</div>
+              <div class="space-y-0.5">
+                ${LOE_MODULES.map(m => navItem(
+        m.id,
+        m.name,
+        m.icon,
+        m.status === 'ACTIVE'
+          ? `<span class="px-1.5 py-0.5 rounded-md font-mono text-[9px] bg-emerald-500/15 text-emerald-300">ACTIVE</span>`
+          : `<span class="font-mono text-[9px] text-slate-600">STBY</span>`
+      )).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 py-4 hairline-t">
+            <div class="text-xs font-semibold text-slate-200 truncate">${state.user.name}</div>
+            <div class="font-mono text-[10px] text-slate-500 truncate mt-0.5">${state.user.serviceId} · ${state.user.branchShort}</div>
+          </div>
+        </aside>
+      `;
+    }
+
+    // MAIN AGENT HOME (OPEN CENTER CANVAS)
+    function renderMainAgentHome() {
+      const prompts = [
+        'Check TEC status of PR-0412',
+        'Can winter jackets be bought without tender under DPM 2025?',
+        'Request inter-branch pricing from Western Command'
+      ];
+
+      return `
+        <div class="max-w-4xl mx-auto h-[calc(100vh-52px)] flex flex-col px-6 sm:px-10 py-6 view-enter">
+          <!-- Open Subagent Strip -->
+          <div class="pb-4 mb-6 hairline-b flex flex-wrap items-center justify-between gap-3">
+            <div class="pl-3 border-l-[3px] border-emerald-400">
+              <div class="font-display font-bold text-lg text-white">Main Agent Orchestrator</div>
+              <div class="font-mono text-[10px] text-slate-400">CONTINUOUS SESSION · ROUTES TO 5 LOE SUBAGENTS</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${LOE_MODULES.map(m => `
+                <button onclick="navigate('${m.id}')" class="px-2.5 py-1 rounded-lg font-mono text-[10px] transition ${m.status === 'ACTIVE' ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25' : 'bg-white/[0.03] text-slate-500 hover:text-slate-300'}">
+                  ${m.name}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Shared Continuing Chat Stream -->
+          <div class="chat-scroll-area flex-1 overflow-y-auto space-y-6 pr-2 pb-4">
+            ${renderChatMessagesHtml(false)}
+          </div>
+
+          <!-- Quick Prompts & Input -->
+          <div class="pt-4 hairline-t">
+            <div class="flex flex-wrap gap-2 mb-3">
+              ${prompts.map(p => `
+                <button onclick="sendChatMessage(null, \`${p}\`)" class="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs text-slate-300 transition">
+                  ${p}
+                </button>
+              `).join('')}
+            </div>
+
+            <form onsubmit="sendChatMessage(event, null, 'main-chat-input')" class="flex gap-2.5">
+              <input id="main-chat-input" type="text" autocomplete="off" placeholder="Instruct Main Agent (e.g., Check PR-0412 or ask a DPM 2025 clause)..." class="flex-1 bg-white/[0.04] focus:bg-white/[0.06] border border-white/10 focus:border-emerald-400/60 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none transition" />
+              <button type="submit" class="px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06090B] font-semibold text-xs flex items-center gap-2 transition">
+                <span>SEND</span>
+                ${ICONS.send}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // 4. PROCUREMENT LOE (CARDLESS)
+    function renderProcurementView() {
+      if (state.procurementSubView === 'case') return renderCaseDetail();
+
+      const filtered = state.selectedStageFilter === 'ALL'
+        ? state.cases
+        : state.cases.filter(c => c.stageId === state.selectedStageFilter);
+
+      return `
+        <div class="max-w-5xl mx-auto px-6 sm:px-10 py-8 space-y-8 view-enter">
+          <!-- Header -->
+          <div class="flex flex-wrap items-end justify-between gap-4 pb-6 hairline-b">
+            <div class="pl-3.5 border-l-[3px] border-emerald-400">
+              <div class="font-mono text-[10px] text-emerald-400 uppercase tracking-widest">LOE-01 · PROCUREMENT COMMAND · DPM 2025</div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">Active Procurement Pipeline</h1>
+            </div>
+            ${state.selectedStageFilter !== 'ALL' ? `
+              <button onclick="state.selectedStageFilter='ALL'; render();" class="px-3.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] font-mono text-xs text-emerald-300 transition">
+                Reset Stage Filter
+              </button>
+            ` : `<span class="font-mono text-[10px] text-slate-500">FIN YEAR 2026-27 · Q3 · CODE HEAD 110/04</span>`}
+          </div>
+
+          <!-- Open KPI Strip Separated by 1px Vertical Hairlines (NO CARDS) -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pb-8 hairline-b">
+            <div class="md:col-span-3 md:pr-6 md:hairline-r">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-slate-500">Live Cases</div>
+              <div class="font-display text-3xl font-bold text-white mt-1">48</div>
+              <div class="font-mono text-[10px] text-emerald-400 mt-1">REVENUE ROUTE</div>
+            </div>
+            <div class="md:col-span-3 md:pr-6 md:hairline-r">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-slate-500">Stalled</div>
+              <div class="font-display text-3xl font-bold text-amber-300 mt-1">6</div>
+              <div class="font-mono text-[10px] text-amber-400 mt-1">EXCEEDED NORM</div>
+            </div>
+            <div class="md:col-span-6 flex flex-col justify-between">
+              <div class="flex items-center justify-between font-mono text-[10px] mb-2">
+                <span class="uppercase tracking-wider text-slate-500">Budget Utilised</span>
+                <span class="text-white font-semibold">62% SPENT · 16% COMMITTED · 22% FREE</span>
+              </div>
+              <!-- Horizontal Segmented Bar (ZERO Circles/Donuts) -->
+              <div class="w-full h-3 bg-white/[0.05] rounded-md flex overflow-hidden mb-2.5">
+                <div style="width: 62%" class="bg-emerald-400 h-full border-r border-[#06090B]"></div>
+                <div style="width: 16%" class="bg-amber-400 h-full border-r border-[#06090B]"></div>
+                <div style="width: 22%" class="bg-white/10 h-full"></div>
+              </div>
+              <div class="flex flex-wrap gap-5 font-mono text-[10px] text-slate-400">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1.5 rounded-sm bg-emerald-400 inline-block"></span>Spent 62%</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1.5 rounded-sm bg-amber-400 inline-block"></span>Committed 16%</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1.5 rounded-sm bg-white/15 inline-block"></span>Free 22%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Continuous 6-Stage Horizontal Pipeline Ribbon Separated by Hairlines -->
+          <div class="pb-8 hairline-b">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-3">Pipeline Stages · Click Any Stage to Filter</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+              ${PIPELINE_STAGES.map(st => {
+        const sel = state.selectedStageFilter === st.id;
+        return `
+                  <button onclick="state.selectedStageFilter = (state.selectedStageFilter === '${st.id}' ? 'ALL' : '${st.id}'); render();" class="text-left px-4 py-3 transition relative ${sel ? 'bg-emerald-500/10' : 'hover:bg-white/[0.035]'}">
+                    ${sel ? `<span class="absolute bottom-0 inset-x-0 h-[2px] bg-emerald-400"></span>` : st.highlight ? `<span class="absolute bottom-0 inset-x-0 h-[2px] bg-amber-400/70"></span>` : ''}
+                    <div class="font-mono text-[10px] ${st.highlight ? 'text-amber-300' : 'text-slate-400'}">${st.code}</div>
+                    <div class="font-display text-2xl font-bold text-white mt-0.5">${st.count}</div>
+                    <div class="text-[11px] text-slate-500 truncate mt-0.5">${st.label}</div>
+                  </button>
+                `;
+      }).join('')}
+            </div>
+          </div>
+
+          <!-- Open Hairline-Separated Case List -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-semibold text-sm text-white uppercase tracking-wider">Procurement Case Registry</h2>
+              <span class="font-mono text-[10px] text-slate-500">${filtered.length} CASES · CLICK TO OPEN FILE</span>
+            </div>
+            <div class="divide-y divide-white/[0.08]">
+              ${filtered.map(c => `
+                <div onclick="openCase('${c.id}')" class="py-4 px-3 row-wash cursor-pointer flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <span class="w-[3px] h-9 rounded-sm ${c.stalled ? 'bg-amber-400' : 'bg-emerald-400'} shrink-0"></span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2.5">
+                        <span class="font-mono text-xs font-semibold text-emerald-400">${c.id}</span>
+                        <span class="font-medium text-sm text-white truncate">${c.title}</span>
+                      </div>
+                      <div class="font-mono text-[10px] text-slate-500 mt-0.5">Holder: ${c.holder} · Day ${c.dayCurrent}/${c.dayNorm}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-4 shrink-0">
+                    <span class="px-2.5 py-1 rounded-md font-mono text-[10px] ${c.stalled ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/10 text-emerald-300'}">
+                      ${c.stageLabel}
+                    </span>
+                    <span class="font-mono text-xs text-slate-300 w-20 text-right">${c.estCost}</span>
+                    <span class="font-mono text-[10px] text-emerald-400">OPEN →</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 5. CASE FILE VIEW (PR-0412 · CARDLESS 3-COLUMN HAIRLINE LAYOUT)
+    function renderCaseDetail() {
+      const c = state.cases.find(x => x.id === state.selectedCaseId) || state.cases[0];
+      const baseCase = c.notes ? c : state.cases[0];
+      const nextNum = baseCase.notes.length + 13;
+      const activeFolio = baseCase.folios.find(f => f.num === state.selectedFolioNum) || baseCase.folios[0];
+
+      return `
+        <div class="max-w-6xl mx-auto px-6 sm:px-10 py-8 space-y-6 view-enter">
+          <!-- Breadcrumb & Title -->
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-5 hairline-b">
+            <div>
+              <button onclick="state.procurementSubView='overview'; render();" class="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-400 hover:text-emerald-300 mb-2">
+                ${ICONS.back}
+                <span>PROCUREMENT LOE / ${c.id}</span>
+              </button>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-white">${c.id} · ${c.title}</h1>
+              <div class="font-mono text-[10px] text-slate-500 mt-1">${c.route} · HOLDER: ${c.holder}</div>
+            </div>
+            <div class="flex flex-wrap gap-2 font-mono text-[10px]">
+              <span class="px-2.5 py-1 rounded-md bg-red-500/15 text-red-400">RESTRICTED</span>
+              <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300">${c.stageLabel}</span>
+              <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300">DAY ${c.dayCurrent} / ${c.dayNorm}</span>
+            </div>
+          </div>
+
+          <!-- Horizontal Stage Progress Strip -->
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pb-6 hairline-b font-mono text-[11px]">
+            ${baseCase.steps.map((st, idx) => `
+              <span class="${st.state === 'done' ? 'text-emerald-400' :
+          st.state === 'current' ? 'px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 font-semibold' :
+            'text-slate-600'
+        }">
+                ${st.label}${st.state === 'done' ? ' ✓' : ''}
+              </span>
+              ${idx < baseCase.steps.length - 1 ? `<span class="text-slate-700">·</span>` : ''}
+            `).join('')}
+          </div>
+
+          <!-- 3-Column Open Layout Separated ONLY by 1px Vertical Hairlines -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Column: Immutable Note Sheet -->
+            <div class="lg:col-span-4 lg:pr-6 lg:hairline-r flex flex-col">
+              <div class="font-mono text-[10px] uppercase tracking-widest text-emerald-400 mb-4">Note Sheet · Immutable Once Signed</div>
+              <div class="space-y-5 flex-1 overflow-y-auto max-h-[320px] pr-2">
+                ${[...baseCase.notes].reverse().map(n => `
+                  <div class="pl-3.5 border-l-[3px] border-emerald-400/70">
+                    <div class="flex items-center justify-between font-mono text-[10px] text-slate-400 mb-1">
+                      <span class="text-slate-200 font-semibold">NOTE ${n.num} · ${n.author} ${n.dsc ? '· DSC ✓' : ''}</span>
+                      <span>${n.time}</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${n.text}</p>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="mt-6 pt-5 hairline-t">
+                <div class="font-mono text-[10px] text-amber-400 mb-2">DRAFT ${nextNum} · LOCKS ON SIGN</div>
+                <textarea id="draft-note-input" rows="3" placeholder="Enter note sheet minute..." class="w-full bg-white/[0.03] border border-dashed border-amber-500/45 focus:border-amber-400 rounded-xl p-3 text-xs text-slate-200 focus:outline-none transition"></textarea>
+              </div>
+            </div>
+
+            <!-- Center Column: TEC Compliance Matrix + Inline Folio Tabs -->
+            <div class="lg:col-span-5 lg:pr-6 lg:hairline-r flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <span class="font-mono text-[10px] uppercase tracking-widest text-slate-400">TEC Compliance Matrix · Folio 31</span>
+                <span class="px-2 py-0.5 rounded-md font-mono text-[10px] bg-emerald-500/15 text-emerald-300">3 / 5 COMPLIANT</span>
+              </div>
+
+              <div class="overflow-x-auto mb-6">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="hairline-b font-mono text-[10px] text-slate-500">
+                      <th class="py-2 pr-2">Bidder</th>
+                      <th class="py-2 pr-2">OEM</th>
+                      <th class="py-2 pr-2">Specs</th>
+                      <th class="py-2 pr-2">EMD</th>
+                      <th class="py-2 text-right">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-white/[0.06]">
+                    ${baseCase.vendors.map(v => `
+                      <tr>
+                        <td class="py-2.5 pr-2 font-medium text-slate-200">${v.name}</td>
+                        <td class="py-2.5 pr-2 font-mono ${v.oem ? 'text-emerald-400' : 'text-red-400'}">${v.oem ? '✓' : '✗'}</td>
+                        <td class="py-2.5 pr-2 font-mono ${v.specs === 'pass' ? 'text-emerald-400' : 'text-red-400'}">${v.specs === 'pass' ? '✓' : v.specs}</td>
+                        <td class="py-2.5 pr-2 font-mono ${v.emd ? 'text-emerald-400' : 'text-red-400'}">${v.emd ? '✓' : '✗'}</td>
+                        <td class="py-2.5 text-right">
+                          <span class="px-2 py-0.5 rounded-md font-mono text-[10px] ${v.result === 'Compliant' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}">
+                            ${v.result}
+                          </span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Inline Folio Preview Tabs -->
+              <div class="mt-auto pt-5 hairline-t">
+                <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-2.5">Case Folios</div>
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                  ${baseCase.folios.map(f => `
+                    <button onclick="state.selectedFolioNum=${f.num}; render();" class="px-2.5 py-1 rounded-lg font-mono text-[10px] transition ${activeFolio.num === f.num ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : 'bg-white/[0.03] text-slate-400 hover:text-white'}">
+                      ${f.label}
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="pl-3.5 border-l-[3px] border-sky-400/70 py-1 text-xs text-slate-300 leading-relaxed">
+                  <span class="font-mono text-[10px] text-sky-400 block mb-1">FOLIO ${activeFolio.label.toUpperCase()}</span>
+                  ${activeFolio.summary}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: CFA/DGO Gate, Signature Chain, Agent Check -->
+            <div class="lg:col-span-3 flex flex-col justify-between">
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-widest text-amber-400 mb-2">Gate · CFA / DGO Approval</div>
+                <p class="text-xs text-slate-400 leading-relaxed mb-5">Approving this gate unlocks CNC price bid opening and routes to the DGO Console.</p>
+
+                <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-2.5">Signature Chain</div>
+                <div class="space-y-2 mb-6 text-xs">
+                  ${baseCase.signatureChain.map(s => `
+                    <div class="flex items-center gap-2 ${s.signed ? 'text-emerald-300' : 'text-amber-300'}">
+                      <span class="font-mono">${s.signed ? '✓' : '□'}</span>
+                      <span>${s.role}</span>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <!-- Agent Check (Left-Accent Bar, No Card) -->
+                <div class="pl-3.5 border-l-[3px] border-emerald-400 py-1 mb-6">
+                  <div class="font-mono text-[10px] text-emerald-400 uppercase mb-1">Agent Check</div>
+                  <p class="text-xs text-slate-300 leading-relaxed">${baseCase.agentCheck}</p>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 pt-4 hairline-t">
+                <button onclick="requestInterBranchData('${c.id}')" class="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono text-[11px] transition">
+                  Request Inter-Branch Data
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="openRaiseQueryModal('${c.id}')" class="py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 text-xs font-medium transition">
+                    Raise Query
+                  </button>
+                  <button onclick="signAndForward('${c.id}')" class="py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06090B] text-xs font-bold transition">
+                    Sign & Forward
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // STANDBY LOE PAGES (CARDLESS)
+    function renderStandbyLoe(loeId) {
+      const m = LOE_MODULES.find(x => x.id === loeId);
+      if (!m) return '';
+      return `
+        <div class="max-w-4xl mx-auto px-6 sm:px-10 py-10 view-enter">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-6 hairline-b">
+            <div class="pl-3.5 border-l-[3px] border-amber-400">
+              <div class="font-mono text-[10px] text-slate-400">${m.code} · ${m.agent.toUpperCase()}</div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">${m.name}</h1>
+            </div>
+            <span class="px-3 py-1 rounded-md font-mono text-[10px] bg-amber-500/15 text-amber-300">STANDBY · DEMO PHASE 2</span>
+          </div>
+
+          <div class="py-6 hairline-b">
+            <div class="font-mono text-[11px] text-emerald-400 mb-2">BRANCH SCOPE: ${m.scope.toUpperCase()}</div>
+            <p class="text-sm text-slate-300 leading-relaxed max-w-2xl">${m.desc}</p>
+          </div>
+
+          <div class="py-6 hairline-b">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-4">Planned Subagent Capabilities</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${(m.capabilities || []).map(cap => `
+                <div class="pl-3.5 border-l-[3px] border-emerald-400/60 py-1 text-xs text-slate-200">${cap}</div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="pt-6">
+            <button onclick="state.chatDockOpen=true; sendChatMessage(null, 'Route a ${m.name} preview query');" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06090B] font-semibold text-xs transition">
+              Query via Main Agent →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 6. DGO CONSOLE (CARDLESS)
+    function renderDgoConsole() {
+      const sel = state.approvals.find(a => a.id === state.selectedApprovalId) || state.approvals[0];
+      const filteredLogs = state.logs.filter(l => {
+        const matchCat = state.logFilter === 'ALL' || l.category === state.logFilter;
+        const matchQ = !state.logSearch || (l.message + l.actor + l.branch).toLowerCase().includes(state.logSearch.toLowerCase());
+        return matchCat && matchQ;
+      });
+
+      return `
+        <div class="max-w-6xl mx-auto px-6 sm:px-10 py-8 space-y-6 view-enter">
+          <!-- Header & Clean Tab Bar -->
+          <div class="flex flex-wrap items-end justify-between gap-4 pb-5 hairline-b">
+            <div class="pl-3.5 border-l-[3px] border-emerald-400">
+              <div class="font-mono text-[10px] text-emerald-400 uppercase tracking-widest">AUTHORISED OFFICIAL · ${state.user.branch}</div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">DGO Oversight Console</h1>
+            </div>
+            <div class="flex gap-1 bg-white/[0.04] rounded-xl p-1 font-mono text-xs">
+              <button onclick="state.dgoTab='approvals'; render();" class="px-4 py-1.5 rounded-lg transition ${state.dgoTab === 'approvals' ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : 'text-slate-400 hover:text-white'}">
+                Approvals Queue (${getPendingCount()})
+              </button>
+              <button onclick="state.dgoTab='logs'; render();" class="px-4 py-1.5 rounded-lg transition ${state.dgoTab === 'logs' ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : 'text-slate-400 hover:text-white'}">
+                Branch Activity & Agent Logs
+              </button>
+            </div>
+          </div>
+
+          ${state.dgoTab === 'approvals' ? `
+            <!-- Split-Pane Approvals Queue Separated by 1px Vertical Hairline -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div class="lg:col-span-5 lg:pr-6 lg:hairline-r divide-y divide-white/[0.08]">
+                ${state.approvals.map(a => {
+        const active = sel && sel.id === a.id;
+        return `
+                    <button onclick="state.selectedApprovalId='${a.id}'; render();" class="w-full text-left py-4 px-3 row-wash flex gap-3.5 ${active ? 'bg-white/[0.05]' : ''}">
+                      <span class="w-[3px] self-stretch rounded-sm ${a.status === 'PENDING' ? 'bg-amber-400' : a.status === 'APPROVED' ? 'bg-emerald-400' : 'bg-red-400'} shrink-0"></span>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between font-mono text-[10px] mb-1">
+                          <span class="${a.type === 'INTER-BRANCH DATA' ? 'text-amber-300' : 'text-emerald-400'}">${a.type} · ${a.caseId}</span>
+                          <span class="text-slate-400">${a.status}</span>
+                        </div>
+                        <div class="text-xs font-semibold text-white leading-snug mb-1">${a.title}</div>
+                        <div class="font-mono text-[10px] text-slate-500">${a.requestedBy} · ${a.time}</div>
+                      </div>
+                    </button>
+                  `;
+      }).join('')}
+              </div>
+
+              <div class="lg:col-span-7 flex flex-col justify-between">
+                ${sel ? `
+                  <div>
+                    <div class="flex items-center justify-between font-mono text-[10px] mb-2">
+                      <span class="text-emerald-400">${sel.id} · ${sel.policyRule}</span>
+                      <span class="px-2.5 py-0.5 rounded-md ${sel.status === 'PENDING' ? 'bg-amber-500/15 text-amber-300' : sel.status === 'APPROVED' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}">${sel.status}</span>
+                    </div>
+                    <h2 class="font-display text-xl font-bold text-white mb-2">${sel.title}</h2>
+                    <p class="text-xs text-slate-300 leading-relaxed mb-6">${sel.summary}</p>
+
+                    <div class="pl-3.5 border-l-[3px] border-emerald-400 py-1 mb-6">
+                      <div class="font-mono text-[10px] text-emerald-400 uppercase mb-1">Agent Verification</div>
+                      <p class="text-xs text-slate-200 leading-relaxed">${sel.agentVerification}</p>
+                    </div>
+
+                    <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-3">Rule-Compliance Checklist</div>
+                    <div class="space-y-2 mb-6">
+                      ${sel.checklist.map(ch => `
+                        <div class="flex items-center gap-2.5 text-xs ${ch.ok ? 'text-slate-200' : 'text-amber-300'}">
+                          <span class="font-mono">${ch.ok ? '✓' : '□'}</span>
+                          <span>${ch.label}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div class="pt-5 hairline-t">
+                    ${sel.status === 'PENDING' ? `
+                      <div class="flex flex-wrap gap-2.5">
+                        <button onclick="decideApproval('${sel.id}', 'APPROVED')" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06090B] font-bold text-xs transition">
+                          Approve & Sign (DSC)
+                        </button>
+                        <button onclick="decideApproval('${sel.id}', 'QUERY')" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-semibold text-xs transition">
+                          Raise Query
+                        </button>
+                        <button onclick="decideApproval('${sel.id}', 'DENIED')" class="px-4 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 font-semibold text-xs transition">
+                          Deny
+                        </button>
+                      </div>
+                    ` : `
+                      <div class="font-mono text-xs text-slate-400">Decision locked: <span class="text-white font-semibold">${sel.status}</span> ${sel.decidedBy ? `by ${sel.decidedBy} (${sel.decidedAt})` : ''}</div>
+                    `}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          ` : `
+            <!-- Append-Only Monospace Activity & Agent Logs as Hairline Rows -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-2 hairline-b">
+                <div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                  ${['ALL', 'AGENT', 'APPROVAL', 'USER', 'INTER-BRANCH'].map(cat => `
+                    <button onclick="state.logFilter='${cat}'; render();" class="px-3 py-1.5 rounded-lg transition ${state.logFilter === cat ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : 'bg-white/[0.03] text-slate-400 hover:text-white'}">${cat}</button>
+                  `).join('')}
+                </div>
+                <input type="text" value="${state.logSearch}" oninput="state.logSearch=this.value; render();" placeholder="Filter audit ledger..." class="bg-white/[0.04] border border-white/10 rounded-xl px-3.5 py-2 font-mono text-xs text-slate-200 focus:outline-none focus:border-emerald-400/60 w-full sm:w-60" />
+              </div>
+
+              <div class="divide-y divide-white/[0.06] font-mono text-xs">
+                ${filteredLogs.map(l => `
+                  <div class="py-3.5 flex flex-wrap sm:flex-nowrap items-start gap-3">
+                    <span class="text-slate-500 shrink-0">${l.time}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] bg-white/[0.05] text-emerald-300 shrink-0">${l.category}</span>
+                    <span class="text-slate-400 shrink-0">[${l.branch}]</span>
+                    <span class="text-white font-semibold shrink-0">${l.actor}:</span>
+                    <span class="text-slate-300">${l.message}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // 7. GLOBAL COMMAND HQ (CARDLESS)
+    function renderGlobalCommand() {
+      const logs = state.hqSelectedBranch === 'ALL'
+        ? state.logs
+        : state.logs.filter(l => l.branch === state.hqSelectedBranch);
+
+      return `
+        <div class="max-w-6xl mx-auto px-6 sm:px-10 py-8 space-y-8 view-enter">
+          <div class="flex flex-wrap items-end justify-between gap-4 pb-5 hairline-b">
+            <div class="pl-3.5 border-l-[3px] border-amber-400">
+              <div class="font-mono text-[10px] text-amber-400 uppercase tracking-widest">HQ GLOBAL COMMAND · MULTI-BRANCH OVERSIGHT</div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">Command Telemetry & DGO Audit</h1>
+            </div>
+            ${state.hqSelectedBranch !== 'ALL' ? `
+              <button onclick="state.hqSelectedBranch='ALL'; render();" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 font-mono text-xs text-emerald-300">
+                FILTER: ${state.hqSelectedBranch} · RESET
+              </button>
+            ` : `<span class="font-mono text-[10px] text-slate-500">CLICK ANY COMMAND ROW TO FILTER LEDGER</span>`}
+          </div>
+
+          <!-- Multi-Branch Telemetry Table (Clean Hairline Rows with Inline Utilisation Bars) -->
+          <div class="pb-8 hairline-b">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-500 mb-3">Active Command Branches</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="hairline-b font-mono text-[10px] uppercase text-slate-500">
+                    <th class="py-2.5 pr-4">Command / Branch</th>
+                    <th class="py-2.5 pr-4">Authorised DGO</th>
+                    <th class="py-2.5 pr-4">Active / Stalled</th>
+                    <th class="py-2.5 pr-4 w-44">Budget Utilisation</th>
+                    <th class="py-2.5 pr-4">DGO SLA</th>
+                    <th class="py-2.5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-white/[0.06]">
+                  ${BRANCH_TELEMETRY.map(b => {
+        const sel = state.hqSelectedBranch === b.id;
+        return `
+                      <tr onclick="state.hqSelectedBranch = (state.hqSelectedBranch === '${b.id}' ? 'ALL' : '${b.id}'); render();" class="cursor-pointer transition ${sel ? 'bg-emerald-500/10' : 'hover:bg-white/[0.035]'}">
+                        <td class="py-3.5 pr-4">
+                          <div class="font-semibold text-white">${b.name}</div>
+                          <div class="font-mono text-[10px] text-emerald-400">${b.id} · ${b.code}</div>
+                        </td>
+                        <td class="py-3.5 pr-4 text-slate-300">${b.dgo}</td>
+                        <td class="py-3.5 pr-4 font-mono">
+                          <span class="text-white font-semibold">${b.activeCases}</span>
+                          <span class="text-slate-600"> / </span>
+                          <span class="text-amber-300">${b.stalled} stalled</span>
+                        </td>
+                        <td class="py-3.5 pr-4">
+                          <div class="flex items-center gap-2.5">
+                            <div class="flex-1 h-2 bg-white/[0.06] rounded-sm overflow-hidden">
+                              <div style="width: ${b.util}%" class="h-full bg-emerald-400"></div>
+                            </div>
+                            <span class="font-mono text-[10px] text-slate-300 w-8">${b.util}%</span>
+                          </div>
+                        </td>
+                        <td class="py-3.5 pr-4 font-mono text-emerald-300">${b.sla}</td>
+                        <td class="py-3.5 text-right">
+                          <span class="px-2 py-0.5 rounded-md font-mono text-[10px] ${b.compliance === 'COMPLIANT' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${b.compliance}</span>
+                        </td>
+                      </tr>
+                    `;
+      }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Global DGO & Inter-Branch Data Exchange Ledger (Split by Vertical Hairline) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-6 lg:pr-6 lg:hairline-r">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display font-semibold text-sm text-white uppercase tracking-wider">Inter-Branch Data Exchange</h2>
+                <span class="font-mono text-[10px] text-emerald-400">ADN ENCRYPTED</span>
+              </div>
+              <div class="divide-y divide-white/[0.06]">
+                ${state.transfers.map(t => `
+                  <div class="py-3.5">
+                    <div class="flex items-center justify-between font-mono text-[10px] mb-1">
+                      <span class="text-emerald-400 font-semibold">${t.from} → ${t.to}</span>
+                      <span class="${t.status === 'COMPLETED' ? 'text-emerald-300' : 'text-amber-300'}">${t.status}</span>
+                    </div>
+                    <div class="text-xs text-slate-200 mb-1">${t.subject}</div>
+                    <div class="flex items-center justify-between font-mono text-[10px] text-slate-500">
+                      <span>${t.rule}</span>
+                      <span>${t.time}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-6">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display font-semibold text-sm text-white uppercase tracking-wider">Global DGO & Agent Ledger</h2>
+                <span class="font-mono text-[10px] text-slate-500">APPEND-ONLY</span>
+              </div>
+              <div class="divide-y divide-white/[0.06] font-mono text-xs max-h-[300px] overflow-y-auto pr-1">
+                ${logs.map(l => `
+                  <div class="py-3">
+                    <div class="flex items-center justify-between text-[10px] mb-0.5">
+                      <span class="text-emerald-400 font-semibold">[${l.branch}] ${l.actor}</span>
+                      <span class="text-slate-500">${l.time}</span>
+                    </div>
+                    <div class="text-slate-300 leading-snug">${l.message}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. MASTER RENDER
+    // =========================================================================
+    function render() {
+      const app = document.getElementById('app');
+      if (!state.user) {
+        app.innerHTML = renderLogin();
+        return;
+      }
+
+      let content = '';
+      if (state.activeView === 'chat') content = renderMainAgentHome();
+      else if (state.activeView === 'loe-procurement') content = renderProcurementView();
+      else if (state.activeView.startsWith('loe-')) content = renderStandbyLoe(state.activeView);
+      else if (state.activeView === 'dgo') content = renderDgoConsole();
+      else if (state.activeView === 'hq') content = renderGlobalCommand();
+
+      app.innerHTML = `
+        <div class="min-h-screen flex">
+          ${renderSidebar()}
+          <div class="flex-1 flex flex-col min-w-0">
+            ${renderTopBar()}
+            <div class="flex-1 flex min-w-0">
+              <main class="flex-1 min-w-0 overflow-y-auto">
+                ${content}
+              </main>
+              ${renderDockedChatPanel()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+
+</html>
